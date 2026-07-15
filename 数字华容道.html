@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>数字华容道</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #f0f0f0;
+            font-family: 微软雅黑;
+        }
+        .info {
+            font-size: 18px;
+            margin: 10px 0;
+            display: flex;
+            gap: 20px;
+        }
+        .box {
+            width: 320px;
+            height: 320px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: #555;
+            padding: 6px;
+            border-radius: 8px;
+        }
+        .item {
+            background: #fff;
+            font-size: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .empty {
+            background: transparent;
+        }
+        button {
+            margin-top: 20px;
+            padding: 10px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 6px;
+            border: none;
+            background: #48f;
+            color: white;
+        }
+        #msg {
+            margin-top: 10px;
+            font-size: 18px;
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h2>数字华容道 3×3</h2>
+    <div class="info">
+        <div>⏱ 时间：<span id="time">0</span> 秒</div>
+        <div>👣 步数：<span id="step">0</span></div>
+    </div>
+    <div class="box" id="game"></div>
+    <div id="msg"></div>
+    <button onclick="startGame()">重新开始</button>
+
+    <script>
+        let arr = [1,2,3,4,5,6,7,8,0];
+        const win = [1,2,3,4,5,6,7,8,0];
+        
+        let timer = null;
+        let seconds = 0;
+        let steps = 0;
+
+        // 渲染界面
+        function render() {
+            let html = '';
+            arr.forEach((n, i) => {
+                if (n === 0) {
+                    html += `<div class="item empty"></div>`;
+                } else {
+                    html += `<div class="item" data-i="${i}">${n}</div>`;
+                }
+            });
+            game.innerHTML = html;
+            checkWin();
+        }
+
+        // 可解打乱（绝对可还原）
+        function shuffleSolvable() {
+            let empty = arr.indexOf(0);
+            for (let i = 0; i < 200; i++) {
+                let neighbors = getNeighbors(empty);
+                let r = neighbors[Math.floor(Math.random() * neighbors.length)];
+                [arr[empty], arr[r]] = [arr[r], arr[empty]];
+                empty = r;
+            }
+        }
+
+        // 获取相邻格子
+        function getNeighbors(idx) {
+            let row = Math.floor(idx / 3);
+            let col = idx % 3;
+            let list = [];
+            if (row > 0) list.push(idx - 3);
+            if (row < 2) list.push(idx + 3);
+            if (col > 0) list.push(idx - 1);
+            if (col < 2) list.push(idx + 1);
+            return list;
+        }
+
+        // 判断能否移动
+        function canMove(a, b) {
+            let r1 = Math.floor(a / 3), c1 = a % 3;
+            let r2 = Math.floor(b / 3), c2 = b % 3;
+            return (r1 === r2 && Math.abs(c1 - c2) === 1) ||
+                   (c1 === c2 && Math.abs(r1 - r2) === 1);
+        }
+
+        // 点击移动
+        document.addEventListener('click', e => {
+            let i = e.target.dataset.i;
+            if (i === undefined) return;
+            let empty = arr.indexOf(0);
+            if (canMove(i, empty)) {
+                [arr[i], arr[empty]] = [arr[empty], arr[i]];
+                steps++;
+                step.innerText = steps;
+                render();
+            }
+        });
+
+        // 胜利判断
+        function checkWin() {
+            if (arr.join(',') === win.join(',')) {
+                clearInterval(timer);
+                msg.innerText = `🎉 恭喜通关！用时 ${seconds} 秒，步数 ${steps}`;
+            }
+        }
+
+        // 计时开始
+        function startTimer() {
+            clearInterval(timer);
+            seconds = 0;
+            timer = setInterval(() => {
+                seconds++;
+                time.innerText = seconds;
+            }, 1000);
+        }
+
+        // 重新开始
+        function startGame() {
+            arr = [1,2,3,4,5,6,7,8,0];
+            steps = 0;
+            step.innerText = 0;
+            msg.innerText = '';
+            shuffleSolvable();
+            render();
+            startTimer();
+        }
+
+        startGame();
+    </script>
+</body>
+</html>
